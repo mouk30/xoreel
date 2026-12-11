@@ -45,10 +45,26 @@ function upsertLinkTag(rel: string, href: string) {
   el.setAttribute('href', href);
 }
 
-export default function App() {
-  const [currentPath, setCurrentPath] = useState<string>(() =>
-    normalizePathname(window.location.pathname)
-  );
+function removeLinkTag(rel: string) {
+  const el = document.head.querySelector(`link[rel="${rel}"]`);
+  if (el) el.remove();
+}
+
+function removeMetaTag(attr: 'name' | 'property', key: string) {
+  const el = document.head.querySelector(`meta[${attr}="${key}"]`);
+  if (el) el.remove();
+}
+
+interface AppProps {
+  initialPath?: string;
+}
+
+export default function App({ initialPath }: AppProps = {}) {
+  const [currentPath, setCurrentPath] = useState<string>(() => {
+    if (initialPath) return normalizePathname(initialPath);
+    if (typeof window !== 'undefined') return normalizePathname(window.location.pathname);
+    return '/';
+  });
 
   const navigate = useCallback((target: string) => {
     const [rawPath, hashPart] = target.split('#');
@@ -101,12 +117,20 @@ export default function App() {
     document.title = meta.title;
     upsertMetaTag('name', 'description', meta.description);
     upsertMetaTag('name', 'robots', meta.robots);
-    upsertLinkTag('canonical', canonicalUrl);
+    if (meta.is404) {
+      removeLinkTag('canonical');
+    } else {
+      upsertLinkTag('canonical', canonicalUrl);
+    }
 
     upsertMetaTag('property', 'og:type', meta.ogType);
     upsertMetaTag('property', 'og:title', meta.title);
     upsertMetaTag('property', 'og:description', meta.description);
-    upsertMetaTag('property', 'og:url', canonicalUrl);
+    if (meta.is404) {
+      removeMetaTag('property', 'og:url');
+    } else {
+      upsertMetaTag('property', 'og:url', canonicalUrl);
+    }
     upsertMetaTag('property', 'og:image', fullImage);
 
     upsertMetaTag('name', 'twitter:title', meta.title);

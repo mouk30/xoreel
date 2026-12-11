@@ -7,11 +7,13 @@ export interface RouteSeoMeta {
   title: string;
   description: string;
   canonicalPath: string;
-  robots: 'index, follow' | 'noindex, nofollow';
+  robots: 'index, follow' | 'noindex, nofollow' | 'noindex, follow';
   ogType: 'website' | 'article';
   ogImage: string;
   breadcrumbs: BreadcrumbItem[];
   articleDate?: string;
+  modifiedDate?: string;
+  headline?: string;
   faqEntities?: { question: string; answer: string }[];
   is404?: boolean;
 }
@@ -147,13 +149,12 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
         '릴게임이란 무엇인가? 릴과 페이라인 구조, 난수 발생기(RNG) 원리, 도박사의 오류, 슬롯머신 및 파치슬로와의 차이점을 체계적으로 해설합니다.',
       canonicalPath: '/guide/',
       robots: 'index, follow',
-      ogType: 'article',
+      ogType: 'website',
       ogImage: '/src/assets/images/mechanism_diagram_art_1795676704532.jpg',
       breadcrumbs: [
         { name: '홈', path: '/' },
         { name: '릴게임 가이드', path: '/guide/' }
-      ],
-      articleDate: '2026-11-25'
+      ]
     };
   }
 
@@ -182,14 +183,14 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
         description: gameMeta.description,
         canonicalPath: `/games/${slug}/`,
         robots: 'index, follow',
-        ogType: 'article',
+        ogType: 'website',
         ogImage: gameMeta.image,
         breadcrumbs: [
           { name: '홈', path: '/' },
           { name: '게임 백과', path: '/games/' },
           { name: gameMeta.name, path: `/games/${slug}/` }
         ],
-        articleDate: '2026-11-25'
+        modifiedDate: '2026-11-25'
       };
     }
   }
@@ -201,13 +202,12 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
         '초기 기계식 슬롯의 유입, 화면형 릴게임의 등장, 2000년대 게임장 문화와 2006년 게임산업법 정비 과정을 공신력 있는 기록 중심으로 정리했습니다.',
       canonicalPath: '/history/',
       robots: 'index, follow',
-      ogType: 'article',
+      ogType: 'website',
       ogImage: '/src/assets/images/arcade_history_archive_1795676704080.jpg',
       breadcrumbs: [
         { name: '홈', path: '/' },
         { name: '릴게임 역사', path: '/history/' }
-      ],
-      articleDate: '2026-11-25'
+      ]
     };
   }
 
@@ -218,13 +218,12 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
         '「게임산업진흥에 관한 법률」상 사행성 게임물 기준, 게임물관리위원회 등급분류 조회 방법, 경품·환전 금지 규정을 공식 법령 기준으로 안내합니다.',
       canonicalPath: '/regulation/',
       robots: 'index, follow',
-      ogType: 'article',
+      ogType: 'website',
       ogImage: '/src/assets/images/law_safety_editorial_1795676705013.jpg',
       breadcrumbs: [
         { name: '홈', path: '/' },
         { name: '법률 및 규제', path: '/regulation/' }
-      ],
-      articleDate: '2026-11-25'
+      ]
     };
   }
 
@@ -235,13 +234,12 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
         '불법 온라인 릴게임 사이트의 악성코드·금전 사기 위험을 식별하는 기준과 한국도박문제예방치유원(1336), 경찰청(182) 등 공식 지원 안내를 확인하세요.',
       canonicalPath: '/safety/',
       robots: 'index, follow',
-      ogType: 'article',
+      ogType: 'website',
       ogImage: '/src/assets/images/law_safety_editorial_1795676705013.jpg',
       breadcrumbs: [
         { name: '홈', path: '/' },
         { name: '이용자 안전정보', path: '/safety/' }
-      ],
-      articleDate: '2026-11-25'
+      ]
     };
   }
 
@@ -297,6 +295,7 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
     const slug = path.replace('/articles/', '').replace(/\/$/, '');
     const articleMeta = ARTICLE_SEO_MAP[slug];
     if (articleMeta) {
+      const headline = articleMeta.title.split(' | ')[0];
       return {
         title: articleMeta.title,
         description: articleMeta.description,
@@ -307,9 +306,10 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
         breadcrumbs: [
           { name: '홈', path: '/' },
           { name: '아티클', path: '/articles/' },
-          { name: articleMeta.title.split(' | ')[0], path: `/articles/${slug}/` }
+          { name: headline, path: `/articles/${slug}/` }
         ],
-        articleDate: '2026-11-25'
+        articleDate: '2026-11-25',
+        headline
       };
     }
   }
@@ -319,7 +319,7 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
       title: '개인정보처리방침 | 릴게임매거진',
       description: '릴게임매거진 정보 매거진 웹사이트의 개인정보 처리 및 보호 방침을 안내합니다.',
       canonicalPath: '/privacy/',
-      robots: 'index, follow',
+      robots: 'noindex, follow',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
       breadcrumbs: [
@@ -334,7 +334,7 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
       title: '이용약관 | 릴게임매거진',
       description: '릴게임매거진 디지털 정보 매거진의 이용 조건 및 콘텐츠 저작권 안내입니다.',
       canonicalPath: '/terms/',
-      robots: 'index, follow',
+      robots: 'noindex, follow',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
       breadcrumbs: [
@@ -350,7 +350,7 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
       description:
         '릴게임매거진의 정보 중립성 원칙, 출처 표기 정책, 법률 정보의 한계 및 비홍보 선언을 안내합니다.',
       canonicalPath: '/disclaimer/',
-      robots: 'index, follow',
+      robots: 'noindex, follow',
       ogType: 'website',
       ogImage: DEFAULT_OG_IMAGE,
       breadcrumbs: [
@@ -392,32 +392,43 @@ export function buildStructuredDataJson(meta: RouteSeoMeta, baseUrl: string, faq
       name: '릴게임매거진',
       inLanguage: 'ko-KR',
       publisher: { '@id': `${origin}/#organization` }
-    },
-    {
-      '@type': meta.ogType === 'article' ? 'Article' : 'WebPage',
+    }
+  ];
+
+  if (!meta.is404) {
+    const isArticle = meta.ogType === 'article' && Boolean(meta.articleDate);
+    graph.push({
+      '@type': isArticle ? 'Article' : 'WebPage',
       '@id': `${fullUrl}#webpage`,
       url: fullUrl,
       name: meta.title,
-      headline: meta.title,
+      ...(isArticle
+        ? {
+            headline: meta.headline || meta.title,
+            image: [fullImage],
+            datePublished: meta.articleDate,
+            dateModified: meta.articleDate,
+            author: {
+              '@type': 'Organization',
+              name: '릴게임매거진',
+              url: origin
+            },
+            publisher: { '@id': `${origin}/#organization` }
+          }
+        : meta.modifiedDate
+          ? { dateModified: meta.modifiedDate }
+          : {}),
       description: meta.description,
       inLanguage: 'ko-KR',
       isPartOf: { '@id': `${origin}/#website` },
       primaryImageOfPage: {
         '@type': 'ImageObject',
         url: fullImage
-      },
-      ...(meta.articleDate
-        ? {
-            datePublished: meta.articleDate,
-            dateModified: meta.articleDate,
-            author: { '@id': `${origin}/#organization` },
-            publisher: { '@id': `${origin}/#organization` }
-          }
-        : {})
-    }
-  ];
+      }
+    });
+  }
 
-  if (meta.breadcrumbs.length > 0 && !meta.is404) {
+  if (meta.breadcrumbs.length > 1 && !meta.is404) {
     graph.push({
       '@type': 'BreadcrumbList',
       itemListElement: meta.breadcrumbs.map((item, idx) => ({
@@ -472,39 +483,8 @@ export const ALL_INDEXABLE_PATHS: string[] = [
   '/articles/reel-vs-slot-vs-pachislot/',
   '/articles/game-industry-act-classification/',
   '/articles/recognizing-illegal-online-sites/',
-  '/articles/korean-arcade-history-2000s/',
-  '/privacy/',
-  '/terms/',
-  '/disclaimer/'
+  '/articles/korean-arcade-history-2000s/'
 ];
-
-export interface SitemapImageEntry {
-  locPath: string;
-  title: string;
-}
-
-const SITEMAP_PRIMARY_IMAGES: Record<string, SitemapImageEntry> = {
-  '/': {
-    locPath: '/src/assets/images/hero_reel_archive_1795676703367.jpg',
-    title: '릴게임매거진 — 고전 기계식 릴 드럼 전시 사진'
-  },
-  '/guide/': {
-    locPath: '/src/assets/images/mechanism_diagram_art_1795676704532.jpg',
-    title: '릴 드럼 회전 구조와 페이라인 개념 도해'
-  },
-  '/games/badaiyagi/': {
-    locPath: '/src/assets/images/theme_maritime_illustration_1795676703922.jpg',
-    title: '해양 테마 릴게임 문헌 해설 에디토리얼 일러스트'
-  },
-  '/history/': {
-    locPath: '/src/assets/images/arcade_history_archive_1795676704080.jpg',
-    title: '20세기 후반 아케이드 게임장 문화 아카이브 사진'
-  },
-  '/regulation/': {
-    locPath: '/src/assets/images/law_safety_editorial_1795676705013.jpg',
-    title: '게임산업법 등급분류 및 이용자 보호 에디토리얼 정물'
-  }
-};
 
 const ROUTE_LASTMOD_MAP: Record<string, string> = {
   '/': '2026-11-25',
@@ -515,10 +495,7 @@ const ROUTE_LASTMOD_MAP: Record<string, string> = {
   '/safety/': '2026-11-25',
   '/glossary/': '2026-11-25',
   '/faq/': '2026-11-25',
-  '/articles/': '2026-11-25',
-  '/privacy/': '2026-11-25',
-  '/terms/': '2026-11-25',
-  '/disclaimer/': '2026-11-25'
+  '/articles/': '2026-11-25'
 };
 
 function escapeXml(value: string): string {
@@ -533,7 +510,6 @@ function escapeXml(value: string): string {
 export function buildSitemapXml(baseUrl: string): string {
   const origin = baseUrl.replace(/\/$/, '');
   const uniquePaths = Array.from(new Set(ALL_INDEXABLE_PATHS.map((p) => normalizePathname(p))));
-  const seenImages = new Set<string>();
 
   const urlNodes = uniquePaths
     .filter((routePath) => {
@@ -542,47 +518,19 @@ export function buildSitemapXml(baseUrl: string): string {
     })
     .map((routePath) => {
       const meta = getRouteSeoMeta(routePath);
-      const lastmod = meta.articleDate || ROUTE_LASTMOD_MAP[routePath] || '2026-11-25';
-      const changefreq =
-        routePath === '/' || routePath === '/games/' || routePath === '/articles/'
-          ? 'weekly'
-          : routePath === '/privacy/' || routePath === '/terms/' || routePath === '/disclaimer/'
-            ? 'yearly'
-            : 'monthly';
-      const priority =
-        routePath === '/'
-          ? '1.0'
-          : routePath === '/guide/' ||
-              routePath === '/games/' ||
-              routePath === '/regulation/' ||
-              routePath === '/safety/'
-            ? '0.9'
-            : routePath.startsWith('/games/') ||
-                routePath === '/history/' ||
-                routePath === '/glossary/' ||
-                routePath === '/faq/' ||
-                routePath === '/articles/'
-              ? '0.8'
-              : routePath.startsWith('/articles/')
-                ? '0.7'
-                : '0.4';
+      const lastmod = meta.articleDate || meta.modifiedDate || ROUTE_LASTMOD_MAP[routePath];
+      const lastmodTag = lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : '';
 
-      const imageEntry = SITEMAP_PRIMARY_IMAGES[routePath];
-      let imageBlock = '';
-      if (imageEntry && !seenImages.has(imageEntry.locPath)) {
-        seenImages.add(imageEntry.locPath);
-        imageBlock = `\n    <image:image>\n      <image:loc>${escapeXml(`${origin}${imageEntry.locPath}`)}</image:loc>\n      <image:title>${escapeXml(imageEntry.title)}</image:title>\n    </image:image>`;
-      }
-
-      return `  <url>\n    <loc>${escapeXml(`${origin}${routePath}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>${imageBlock}\n  </url>`;
+      return `  <url>\n    <loc>${escapeXml(`${origin}${routePath}`)}</loc>${lastmodTag}\n  </url>`;
     })
     .join('\n');
 
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urlNodes}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urlNodes}\n</urlset>\n`;
 }
 
 export function buildRobotsTxt(baseUrl: string): string {
   const origin = baseUrl.replace(/\/$/, '');
   return `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`;
 }
+
 

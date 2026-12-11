@@ -1,7 +1,7 @@
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import {
   buildRobotsTxt,
   buildSitemapXml,
@@ -33,7 +33,7 @@ function parseConfiguredOrigin(): string | null {
   const candidates = [process.env.SITE_URL, process.env.CANONICAL_URL];
 
   for (const raw of candidates) {
-    if (raw === '') return null;
+    if (raw?.trim().toLowerCase() === 'auto') return null;
     const trimmed = raw?.trim();
     if (!trimmed || trimmed === 'MY_APP_URL') continue;
     try {
@@ -102,7 +102,12 @@ function resolveTrustProxySetting(): string | number {
   return raw;
 }
 
-function injectRouteSeo(html: string, reqPath: string, origin: string): { html: string; status: number } {
+function injectRouteSeo(
+  html: string,
+  reqPath: string,
+  origin: string,
+  appHtml = ''
+): { html: string; status: number } {
   const normalized = normalizePathname(reqPath);
   const meta = getRouteSeoMeta(normalized);
   const canonicalUrl = `${origin}${meta.canonicalPath}`;
@@ -135,11 +140,11 @@ function injectRouteSeo(html: string, reqPath: string, origin: string): { html: 
   );
   updated = updated.replace(
     '<!-- SSR_CANONICAL -->',
-    `<link rel="canonical" href="${escapeAttr(canonicalUrl)}" />`
+    meta.is404 ? '' : `<link rel="canonical" href="${escapeAttr(canonicalUrl)}" />`
   );
   updated = updated.replace(
     '<!-- SSR_OG_URL -->',
-    `<meta property="og:url" content="${escapeAttr(canonicalUrl)}" />`
+    meta.is404 ? '' : `<meta property="og:url" content="${escapeAttr(canonicalUrl)}" />`
   );
   updated = updated.replace(
     /<meta\s+property="og:type"[\s\S]*?\/>/,
@@ -173,6 +178,7 @@ function injectRouteSeo(html: string, reqPath: string, origin: string): { html: 
     '<!-- SSR_JSON_LD -->',
     `<script type="application/ld+json" id="rz-jsonld">${jsonLd}</script>`
   );
+  updated = updated.replace('<!-- SSR_APP_HTML -->', appHtml);
 
   return {
     html: updated,
@@ -180,12 +186,31 @@ function injectRouteSeo(html: string, reqPath: string, origin: string): { html: 
   };
 }
 
+function shouldRedirectTrailingSlash(req: express.Request): string | null {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return null;
+  if (req.path === '/' || req.path.endsWith('/')) return null;
+  const baseName = path.posix.basename(req.path);
+  if (baseName.includes('.')) return null;
+  if (req.path.startsWith('/@') || req.path.startsWith('/src/') || req.path.startsWith('/node_modules/')) {
+    return null;
+  }
+
+  const normalized = normalizePathname(req.path);
+  const meta = getRouteSeoMeta(normalized);
+  if (meta.is404) return null;
+
+  const queryIndex = req.originalUrl.indexOf('?');
+  const search = queryIndex >= 0 ? req.originalUrl.slice(queryIndex) : '';
+  return `${normalized}${search}`;
+}
+
 async function startServer() {
   const app = express();
   app.set('trust proxy', resolveTrustProxySetting());
   app.disable('x-powered-by');
 
-  app.get('/robots.txt', (req, res) => {
+  app.get('/robots.txt', (req, res, next) => {
+    if (req.path !== '/robots.txt') return next();
     const origin = resolveCanonicalOrigin(req);
     res
       .status(200)
@@ -197,7 +222,8 @@ async function startServer() {
       .send(buildRobotsTxt(origin));
   });
 
-  app.get(['/sitemap.xml', '/sitemap.xml/'], (req, res) => {
+  app.get('/sitemap.xml', (req, res, next) => {
+    if (req.path !== '/sitemap.xml') return next();
     const origin = resolveCanonicalOrigin(req);
     res
       .status(200)
@@ -207,6 +233,14 @@ async function startServer() {
         'X-Content-Type-Options': 'nosniff'
       })
       .send(buildSitemapXml(origin));
+  });
+
+  app.use((req, res, next) => {
+    const redirectTarget = shouldRedirectTrailingSlash(req);
+    if (redirectTarget) {
+      return res.redirect(301, redirectTarget);
+    }
+    return next();
   });
 
   if (!isProd) {
@@ -227,8 +261,15 @@ async function startServer() {
         const templatePath = path.resolve(__dirname, 'index.html');
         const rawTemplate = fs.readFileSync(templatePath, 'utf-8');
         const transformed = await vite.transformIndexHtml(url, rawTemplate);
+        let appHtml = '';
+        try {
+          const ssrMod = await vite.ssrLoadModule('/src/entry-server.tsx');
+          appHtml = ssrMod.render(req.path);
+        } catch (ssrErr) {
+          vite.ssrFixStacktrace(ssrErr as Error);
+        }
         const origin = resolveCanonicalOrigin(req);
-        const { html, status } = injectRouteSeo(transformed, req.path, origin);
+        const { html, status } = injectRouteSeo(transformed, req.path, origin, appHtml);
         res.status(status).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
@@ -238,12 +279,19 @@ async function startServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     const prodTemplate = fs.readFileSync(path.resolve(distDir, 'index.html'), 'utf-8');
+    const ssrBundlePath = path.resolve(distDir, 'server', 'entry-server.js');
+    let renderSsr: ((urlPath: string) => string) | null = null;
+    if (fs.existsSync(ssrBundlePath)) {
+      const ssrMod = await import(pathToFileURL(ssrBundlePath).href);
+      renderSsr = ssrMod.render;
+    }
 
     app.use(express.static(distDir, { index: false }));
 
     app.get('*', (req, res) => {
       const origin = resolveCanonicalOrigin(req);
-      const { html, status } = injectRouteSeo(prodTemplate, req.path, origin);
+      const appHtml = renderSsr ? renderSsr(req.path) : '';
+      const { html, status } = injectRouteSeo(prodTemplate, req.path, origin, appHtml);
       res.status(status).set({ 'Content-Type': 'text/html; charset=utf-8' }).send(html);
     });
   }
